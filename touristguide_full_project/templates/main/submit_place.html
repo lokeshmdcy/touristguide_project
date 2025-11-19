@@ -1,0 +1,147 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+  .dropzone { border:2px dashed #6c757d; border-radius:10px; padding:30px; text-align:center; cursor:pointer; background:#f8f9fa; }
+  .dropzone.dragover { background:#e3f2fd; border-color:#0d6efd; }
+  .preview-container img { height:120px; margin:8px; border-radius:10px; object-fit:cover; }
+</style>
+<h2>Submit a New Place</h2>
+<form method="POST" enctype="multipart/form-data">{% csrf_token %}
+  {{ form.name.label }} {{ form.name }}<br>
+  {{ form.city.label }} {{ form.city }}<br>
+  {{ form.description.label }} {{ form.description }}<br>
+  {{ form.category.label }} {{ form.category }}<br>
+
+  <h4>Main Cover Image</h4>
+  {{ form.image }}<br>
+
+  <h4>Additional Images</h4>
+  <div id="dropzone" class="dropzone">Drag & Drop images here or click to select</div>
+  <div class="preview-container d-flex flex-wrap"></div>
+  <input type="file" id="multi-images" name="images" multiple hidden>
+
+  <div class="progress mt-2" style="height: 20px; display:none;" id="uploadProgressBox">
+    <div id="uploadProgress" class="progress-bar" role="progressbar" style="width: 0%"></div>
+  </div>
+
+  <button class="btn btn-primary mt-3">Submit</button>
+</form>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+
+<div class="modal" id="cropperModal">
+  <div class="modal-dialog">
+    <div class="modal-content p-3">
+      <img id="cropImage" style="max-width:100%">
+      <button id="cropBtn" class="btn btn-success mt-2">Crop</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('multi-images');
+const previewContainer = document.querySelector('.preview-container');
+let pendingFiles = [];
+
+function highlight(e){ dropzone.classList.add('dragover'); e.preventDefault(); }
+function unhighlight(e){ dropzone.classList.remove('dragover'); e.preventDefault(); }
+['dragenter','dragover'].forEach(ev=>dropzone.addEventListener(ev, highlight));
+['dragleave','drop'].forEach(ev=>dropzone.addEventListener(ev, unhighlight));
+
+function handleDrop(e){
+  e.preventDefault();
+  const files = e.dataTransfer.files;
+  processFiles(files);
+}
+dropzone.addEventListener('drop', handleDrop);
+dropzone.addEventListener('click', ()=>fileInput.click());
+fileInput.addEventListener('change', ()=>processFiles(fileInput.files));
+
+function validateFile(file){
+  const allowed = ['image/jpeg','image/png','image/webp'];
+  const maxMB = 5;
+  if(!allowed.includes(file.type)){ alert(file.name + ' is not supported'); return false; }
+  if(file.size > maxMB*1024*1024){ alert(file.name + ' exceeds ' + maxMB + 'MB'); return false; }
+  return true;
+}
+
+function processFiles(files){
+  Array.from(files).forEach(file=>{
+    if(!validateFile(file)) return;
+    // show cropper for each file
+    showCropper(file);
+  });
+}
+
+let cropper;
+function showCropper(file){
+  const reader = new FileReader();
+  reader.onload = e=>{
+    document.getElementById('cropImage').src = e.target.result;
+    const modal = new bootstrap.Modal(document.getElementById('cropperModal'));
+    modal.show();
+    if(cropper) cropper.destroy();
+    cropper = new Cropper(document.getElementById('cropImage'), { aspectRatio: 16/9 });
+    document.getElementById('cropBtn').onclick = ()=>{
+      cropper.getCroppedCanvas().toBlob(blob=>{
+        let newFile = new File([blob], file.name, { type: file.type });
+        addFileToPending(newFile);
+        modal.hide();
+      });
+    };
+  };
+  reader.readAsDataURL(file);
+}
+
+function addFileToPending(file){
+  pendingFiles.push(file);
+  renderPreviews();
+}
+
+function renderPreviews(){
+  previewContainer.innerHTML = '';
+  pendingFiles.forEach((file, idx)=>{
+    const wrapper = document.createElement('div');
+    wrapper.style.position='relative';
+    const img = document.createElement('img');
+    img.style.height='120px';
+    const reader = new FileReader();
+    reader.onload = e=> img.src = e.target.result;
+    reader.readAsDataURL(file);
+    wrapper.appendChild(img);
+    const del = document.createElement('button');
+    del.innerHTML='✕'; del.className='btn btn-sm btn-danger';
+    del.style.position='absolute'; del.style.top='5px'; del.style.right='5px';
+    del.onclick = ()=> { pendingFiles.splice(idx,1); renderPreviews(); };
+    wrapper.appendChild(del);
+    previewContainer.appendChild(wrapper);
+  });
+  Sortable.create(previewContainer, { animation:150, ghostClass:'dragging' });
+}
+
+const form = document.querySelector('form');
+form.addEventListener('submit', function(e){
+  // upload with progress
+  e.preventDefault();
+  const fd = new FormData(form);
+  // append pending files
+  pendingFiles.forEach(f => fd.append('images', f));
+  const req = new XMLHttpRequest();
+  req.upload.addEventListener('progress', function(ev){
+    if(ev.lengthComputable){
+      const pct = (ev.loaded/ev.total)*100;
+      document.getElementById('uploadProgressBox').style.display='block';
+      document.getElementById('uploadProgress').style.width = pct + '%';
+    }
+  });
+  req.onload = function(){ if(req.status===200 || req.status===302){ window.location.href=window.location.href; } else { form.submit(); } };
+  req.open('POST', window.location.href);
+  req.send(fd);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block content %}
+  <h1>All Places</h1>
+  <div class="row">
+  {% for place in places %}
+    <div class="col-md-4 mb-3">
+      <div class="card">
+        {% if place.image %}<img src="{{ place.image.url }}" class="card-img-top" style="height:200px;object-fit:cover;">{% endif %}
+        <div class="card-body">
+          <h5>{{ place.name }}</h5>
+          <p>{{ place.city }}</p>
+          <a href="{% url 'place_detail' place.id %}" class="btn btn-sm btn-primary">View</a>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+{% endblock %}

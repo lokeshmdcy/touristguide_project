@@ -1,0 +1,78 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center">
+    <h1>{{ place.name }}</h1>
+
+    <!-- ⭐ Bookmark Button ⭐ -->
+    {% if user.is_authenticated %}
+    <form method="POST" action="{% url 'toggle_bookmark' place.id %}">
+        {% csrf_token %}
+        <button class="bookmark-btn">
+            {% if place.id in bookmarked_places %}
+                <i class="fas fa-bookmark bookmarked"></i>
+            {% else %}
+                <i class="far fa-bookmark"></i>
+            {% endif %}
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<p>{{ place.city }} • {{ place.category }}</p>
+<p>{{ place.description }}</p>
+
+{% if place.images.all %}
+<div id="placeCarousel" class="carousel slide" data-bs-ride="carousel">
+    <div class="carousel-inner">
+
+        {% for img in place.images.all %}
+        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+            <img src="{{ img.image.url }}" class="d-block w-100" style="height:350px; object-fit:cover;">
+        </div>
+        {% endfor %}
+
+    </div>
+
+    <button class="carousel-control-prev" type="button" data-bs-target="#placeCarousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+
+    <button class="carousel-control-next" type="button" data-bs-target="#placeCarousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+</div>
+{% endif %}
+
+<!-- ⭐ TAG SECTION ⭐ -->
+<h3 class="mt-4">Tags</h3>
+
+{% if tags %}
+    {% for tag in tags %}
+        <span class="badge bg-info text-dark">{{ tag.name }}</span>
+    {% endfor %}
+{% else %}
+    <p>No tags added yet.</p>
+{% endif %}
+
+{% if user.is_authenticated %}
+<form method="POST" action="{% url 'add_tag_to_place' place.id %}">
+    {% csrf_token %}
+    <div class="input-group mt-3" style="max-width:250px;">
+        <input type="text" name="tag_name" class="form-control" placeholder="Add tag..." required>
+        <button class="btn btn-primary">Add</button>
+    </div>
+</form>
+{% endif %}
+<!-- ⭐ END TAG SECTION ⭐ -->
+
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'mark_visited' place.id %}">
+    {% csrf_token %}
+    <button class="btn btn-success mt-3">Mark as Visited</button>
+</form>
+{% endif %}
+
+{% endblock %}

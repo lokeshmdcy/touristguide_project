@@ -1,0 +1,150 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- PROFILE IMAGE + BASIC INFO -->
+<div class="profile-box mb-4 text-center">
+    <h2>Your Profile</h2>
+
+    <!-- Clickable Profile Image -->
+    <label for="imageUpload" style="cursor:pointer;">
+        <img 
+            src="{{ profile.profile_image.url }}" 
+            id="profilePreview"
+            class="profile-img mb-3"
+            title="Click to change profile image">
+    </label>
+
+    <!-- Hidden File Input -->
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input 
+            type="file" 
+            id="imageUpload" 
+            name="profile_image" 
+            accept="image/*"
+            onchange="previewImage(event)"
+            style="display:none;"
+        >
+
+        <!-- Bio -->
+        <div class="mb-3 mt-3">
+            <label class="form-label"><b>Bio</b></label>
+            {{ form.bio }}
+        </div>
+
+        <button class="btn btn-primary mt-3">Update Profile</button>
+    </form>
+</div>
+
+
+<!-- ⭐ ACCOUNT INFORMATION ⭐ -->
+<div class="section-box">
+    <h3 class="section-title">Account Information</h3>
+
+    <h4>{{ user.username }}</h4>
+    <p>Email: {{ user.email }}</p>
+    <p><strong>Wishlist Items:</strong> {{ wishlist_count }}</p>
+
+    <p><strong>Tags Used:</strong><br>
+        {% for tag in tags %}
+            <span class="tag-badge">{{ tag }}</span>
+        {% empty %}
+            <span class="empty-text">No tags used.</span>
+        {% endfor %}
+    </p>
+</div>
+
+
+
+<!-- ⭐ COLLAPSIBLE SECTIONS ⭐ -->
+
+<!-- WISHLIST -->
+<div class="sidebar-section">
+    <button class="section-toggle" onclick="toggleSection('wishlistBox')">
+        ⭐ Your Wishlist
+    </button>
+    <div id="wishlistBox" class="section-content">
+        {% for item in wishlist_items %}
+        <div class="card compact-card">
+            <div class="row g-0">
+                <div class="col-4">
+                    <img src="{{ item.place.image.url }}" class="small-img">
+                </div>
+                <div class="col-8 p-2">
+                    <h6>{{ item.place.name }}</h6>
+                    {% for t in item.tags.all %}
+                        <span class="tag-badge-small">{{ t.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+            <p class="empty-text">Nothing saved yet.</p>
+        {% endfor %}
+    </div>
+</div>
+
+
+<!-- RECENTLY VIEWED -->
+<div class="sidebar-section">
+    <button class="section-toggle" onclick="toggleSection('recentBox')">
+        👁️ Recently Viewed
+    </button>
+    <div id="recentBox" class="section-content">
+        {% for r in recent %}
+            <p class="list-item">👁️ {{ r.place.name }}</p>
+        {% empty %}
+            <p class="empty-text">No recent views.</p>
+        {% endfor %}
+    </div>
+</div>
+
+
+<!-- SEARCH HISTORY -->
+<div class="sidebar-section">
+    <button class="section-toggle" onclick="toggleSection('searchBox')">
+        🔍 Search History
+    </button>
+    <div id="searchBox" class="section-content">
+        {% for s in searches %}
+            <p class="list-item">🔎 {{ s.query }}</p>
+        {% empty %}
+            <p class="empty-text">No searches yet.</p>
+        {% endfor %}
+    </div>
+</div>
+
+
+<!-- VISITED PLACES -->
+<div class="sidebar-section">
+    <button class="section-toggle" onclick="toggleSection('visitedBox')">
+        📍 Visited Places
+    </button>
+    <div id="visitedBox" class="section-content">
+        {% for v in visited %}
+            <p class="list-item">📍 {{ v.place.name }}</p>
+        {% empty %}
+            <p class="empty-text">No visited places.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Preview Image Script -->
+<script>
+function previewImage(event) {
+    const reader = new FileReader();
+    reader.onload = function(){
+        document.getElementById('profilePreview').src = reader.result;
+    };
+    reader.readAsDataURL(event.target.files[0]);
+}
+
+function toggleSection(id) {
+    const section = document.getElementById(id);
+    section.style.display = section.style.display === "block" ? "none" : "block";
+}
+</script>
+
+{% endblock %}

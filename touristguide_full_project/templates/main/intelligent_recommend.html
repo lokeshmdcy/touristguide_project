@@ -1,0 +1,22 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block content %}
+  <h2>Recommendations{% if query %} for "{{ query }}"{% endif %}</h2>
+  <div class="row">
+    {% for place in recommendations %}
+      <div class="col-md-4 mb-3">
+        <div class="card">
+          {% if place.image %}<img src="{{ place.image.url }}" class="card-img-top">{% endif %}
+          <div class="card-body">
+            <h5 class="card-title">{{ place.name }}</h5>
+            <p class="card-text">{{ place.description|slice:":120" }}...</p>
+            <a href="{% url 'place_detail' place.id %}" class="btn btn-primary">View</a>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <p>No recommendations found.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

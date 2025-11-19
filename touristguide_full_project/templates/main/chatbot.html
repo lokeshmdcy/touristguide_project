@@ -1,0 +1,21 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>AI Travel Chatbot</h2>
+<div id="chat-box" class="border p-3 mb-3" style="height:300px; overflow-y:auto;"></div>
+<input id="chat-input" class="form-control" placeholder="Ask something..">
+<button onclick="sendMsg()" class="btn btn-primary mt-2">Send</button>
+<script>
+function sendMsg(){
+  let msg = document.getElementById('chat-input').value;
+  fetch(`/chatbot/?msg=${encodeURIComponent(msg)}`)
+    .then(r=>r.json()).then(data=>{
+      let chatbox = document.getElementById('chat-box');
+      chatbox.innerHTML += `<p><strong>You:</strong> ${msg}</p>`;
+      chatbox.innerHTML += `<p><strong>Bot:</strong> ${data.reply}</p>`;
+      chatbox.scrollTop = chatbox.scrollHeight;
+    });
+}
+</script>
+{% endblock %}
